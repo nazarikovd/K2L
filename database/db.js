@@ -42,24 +42,49 @@ module.exports = class K2LDatabase {
 		return result.lastInsertRowid
 	}
 
-	getLogs(limit = 100, offset = 0, appName = null) {
+	getLogs(limit = 100, offset = 0, appName = null, level = null) {
 
 		if (appName) {
 
-			return this.db.prepare(`
-				SELECT * FROM logs 
-				WHERE app_name = ? 
-				ORDER BY timestamp DESC 
-				LIMIT ? OFFSET ?
-			`).all(appName, limit, offset)
+			if(level){
+
+				return this.db.prepare(`
+					SELECT * FROM logs 
+					WHERE app_name = ? AND level = ?
+					ORDER BY timestamp DESC 
+					LIMIT ? OFFSET ?
+				`).all(appName, level, limit, offset)
+
+			}else{
+
+				return this.db.prepare(`
+					SELECT * FROM logs 
+					WHERE app_name = ? 
+					ORDER BY timestamp DESC 
+					LIMIT ? OFFSET ?
+				`).all(appName, limit, offset)
+			}
 
 		} else {
 
-			return this.db.prepare(`
-				SELECT * FROM logs 
-				ORDER BY timestamp DESC 
-				LIMIT ? OFFSET ?
-			`).all(limit, offset)
+			if(level){
+
+				return this.db.prepare(`
+					SELECT * FROM logs 
+					WHERE level = ?
+					ORDER BY timestamp DESC 
+					LIMIT ? OFFSET ?
+				`).all(level, limit, offset)
+
+			}else{
+				
+				return this.db.prepare(`
+					SELECT * FROM logs 
+					ORDER BY timestamp DESC 
+					LIMIT ? OFFSET ?
+				`).all(limit, offset)
+			}
+
 		}
 	}
 
@@ -91,6 +116,18 @@ module.exports = class K2LDatabase {
 				SELECT COUNT(*) as total FROM logs
 			`).get().total
 		}
+	}
+
+	getApps() {
+		return this.db.prepare(`
+			SELECT 
+				app_name,
+				COUNT(*) as log_count,
+				MAX(timestamp) as last_log_time
+			FROM logs
+			GROUP BY app_name
+			ORDER BY app_name
+		`).all();
 	}
 
 	clearOldLogs(days = 30) {
