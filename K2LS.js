@@ -64,6 +64,18 @@ class K2LServer {
 
 	setupRoutes() {
 
+		this.app.get('/api/getApps', this.requireAuth((req, res) => {
+
+			try {
+
+				const data = this.db.getApps()
+				res.json(data)
+
+			} catch (error) {
+				res.status(500).json({ success: false, error: error.message })
+			}
+		}))
+
 		this.app.post('/api/log', this.requireAuth((req, res) => {
 
 			try {
@@ -81,8 +93,8 @@ class K2LServer {
 
 			try {
 
-				const { limit = 100, offset = 0, app_name } = req.query
-				const logs = this.db.getLogs(parseInt(limit), parseInt(offset), app_name)
+				const { limit = 100, offset = 0, app_name, level } = req.query
+				const logs = this.db.getLogs(parseInt(limit), parseInt(offset), app_name, level)
 				res.json(logs)
 
 			} catch (error) {
